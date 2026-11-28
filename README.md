@@ -9,6 +9,10 @@ Github Action for building & deploying macOS `.app(zipped)`, `.dmg` and `.pkg` p
 This action would help you distribute your game ***OUTSIDE*** the App Store.
 If you want to distribute through the App Store, please use [love-actions-macos-appstore](https://github.com/marketplace/actions/love-actions-for-macos-appstore)
 
+### Runner requirements
+
+Self-hosted macOS runners must use [GitHub Actions Runner v2.327.1](https://github.com/actions/runner/releases/tag/v2.327.1) or later for `actions/checkout@v6`.
+
 ### Related actions
 
 See related actions below:
