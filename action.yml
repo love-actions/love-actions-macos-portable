@@ -40,6 +40,12 @@ inputs:
       Could be commit hash, tags or branch name
     required: false
     default: "402eed62c2bd654a860bb64544393285fb640497"
+  macos-deployment-target:
+    description: |
+      Minimum macOS version for the app and LÖVE framework (major.minor or major.minor.patch).
+      Must be supported by the selected Xcode.
+    required: false
+    default: "12.0"
   love-patch:
     description: |
       Git patch file path for the LÖVE repo
@@ -255,6 +261,8 @@ runs:
         security import $CERTIFICATE_PATH -A -f pkcs12 -k $KEYCHAIN_PATH -P "${{ inputs.developer-id-installer-password }}" -t cert
         security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild:,productsign: -s -k $KEYCHAIN_PASSWORD $KEYCHAIN_PATH
     - name: Modify XCode project
+      env:
+        MACOS_DEPLOYMENT_TARGET: ${{ inputs.macos-deployment-target }}
       shell: bash
       run: |
         npm i plist xcode
@@ -266,11 +274,15 @@ runs:
         const xcode = require('xcode');
 
         const configuration = null;
+        const deploymentTarget = process.env.MACOS_DEPLOYMENT_TARGET.trim();
+        if (!/^[0-9]+([.][0-9]+){1,2}$/.test(deploymentTarget)) {
+            throw new Error('macos-deployment-target must use major.minor or major.minor.patch');
+        }
 
         const liblovePbxprojPath = './love-actions-macos-portable/love/platform/xcode/liblove.xcodeproj/project.pbxproj';
         const libloveProject = xcode.project(liblovePbxprojPath).parseSync();
         const libloveTarget = 'liblove-macosx'
-        libloveProject.updateBuildProperty('MACOSX_DEPLOYMENT_TARGET', '10.9', configuration, libloveTarget);
+        libloveProject.updateBuildProperty('MACOSX_DEPLOYMENT_TARGET', deploymentTarget, configuration, libloveTarget);
         fs.writeFileSync(liblovePbxprojPath, libloveProject.writeSync());
 
         const lovePbxprojPath = './love-actions-macos-portable/love/platform/xcode/love.xcodeproj/project.pbxproj';
@@ -279,7 +291,7 @@ runs:
         loveProject.updateBuildProperty('CODE_SIGN_IDENTITY', '"Developer ID Application"', configuration, loveTarget);
         loveProject.updateBuildProperty('CODE_SIGN_STYLE', '"Manual"', configuration, loveTarget);
         loveProject.updateBuildProperty('DEVELOPMENT_TEAM', '${{ inputs.team-id }}', configuration, loveTarget);
-        loveProject.updateBuildProperty('MACOSX_DEPLOYMENT_TARGET', '10.9', configuration, loveTarget);
+        loveProject.updateBuildProperty('MACOSX_DEPLOYMENT_TARGET', deploymentTarget, configuration, loveTarget);
         loveProject.updateBuildProperty('MARKETING_VERSION', '${{ inputs.version-string }}', configuration, loveTarget);
         loveProject.updateBuildProperty('PRODUCT_BUNDLE_IDENTIFIER', '${{ inputs.bundle-id }}', configuration, loveTarget);
         loveProject.updateBuildProperty('PRODUCT_NAME', '${{ inputs.product-name }}', configuration, loveTarget);
