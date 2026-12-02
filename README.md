@@ -13,6 +13,8 @@ If you want to distribute through the App Store, please use [love-actions-macos-
 
 Self-hosted macOS runners must use [GitHub Actions Runner v2.327.1](https://github.com/actions/runner/releases/tag/v2.327.1) or later for `actions/checkout@v6`.
 
+The default deployment target is macOS 12.0 for both the app and the LÖVE framework. To target an older macOS release, select an Xcode version that supports it and set `macos-deployment-target` explicitly. For example, Xcode 26.6 can build with `macos-deployment-target: "10.13"` for Intel Macs; the arm64 binaries still require macOS 11.0 or later. Xcode 27 requires a deployment target of macOS 12.0 or later.
+
 ### Related actions
 
 See related actions below:
@@ -190,6 +192,7 @@ jobs:
 | `icon-path`                         | `false` | `"./icon.icns"`                              | `.icns` format icon's path. Used in `platform/xcode/Images.xcassets/OS X AppIcon.appiconset`                                                |
 | `love-ref`                          | `false` | `"fc3f5ee6209a0aab9a4d381ed5cd99110f9ff2f2"` | LÖVE git ref. Could be commit hash, tags or branch name                                                                                        |
 | `love-apple-dependencies-ref`       | `false` | `"402eed62c2bd654a860bb64544393285fb640497"` | LÖVE Apple dependencies git ref (commit, tag, or branch). Choose a ref compatible with `love-ref`.                                             |
+| `macos-deployment-target`           | `false` | `"12.0"`                                    | Minimum macOS version for the app and LÖVE framework. Must be supported by the selected Xcode.                                               |
 | `love-patch`                        | `false` | `""`                                         | Git patch file path for the LÖVE repo. The patch must start from `love-ref`. You can use `git diff -p <tag1> <tag2>` to get the patch file |
 | `love-package`                      | `false` | `"./game.love"`                              | `.love` game package file path                                                                                                                |
 | `libs-path`                         | `false` | `""`                                         | Path to the libraries folder. Would copy all contents to `platform/xcode/` excluding top folder                                               |
