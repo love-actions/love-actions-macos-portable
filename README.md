@@ -15,6 +15,29 @@ Self-hosted macOS runners must use [GitHub Actions Runner v2.327.1](https://gith
 
 The default deployment target is macOS 12.0 for both the app and the LÖVE framework. To target an older macOS release, select an Xcode version that supports it and set `macos-deployment-target` explicitly. For example, Xcode 26.6 can build with `macos-deployment-target: "10.13"` for Intel Macs; the arm64 binaries still require macOS 11.0 or later. Xcode 27 requires a deployment target of macOS 12.0 or later.
 
+### Native libraries
+
+`libs-path` copies every file into the Xcode project. Static libraries (`.a`) are linked into the app. Dynamic libraries (`.dylib`) and macOS Lua C modules (`.so`) are copied to `<product-name>.app/Contents/Frameworks` and signed with the app.
+
+LÖVE does not search `Contents/Frameworks` for Lua C modules. Add that folder to `package.cpath` before calling `require`:
+
+```lua
+local contents = assert(love.filesystem.getExecutablePath():match("^(.*)/MacOS/[^/]+$"))
+package.cpath = contents .. "/Frameworks/?.so;" .. package.cpath
+local my_module = require("my_module")
+```
+
+Build each `.so` as a Mach-O bundle with arm64 and x86_64 architectures. Link it against the `Lua.framework` that this action bundles from `love-apple-dependencies`, not against a Lua library installed on the build machine:
+
+```sh
+frameworks=path/to/love-apple-dependencies/macOS/Frameworks
+xcrun clang -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -bundle \
+  -I"$frameworks/Lua.framework/Headers" -F"$frameworks" -framework Lua \
+  -Wl,-rpath,@loader_path my_module.c -o my_module.so
+```
+
+Use the same `love-apple-dependencies-ref` as the action, and match `-mmacosx-version-min` to `macos-deployment-target`.
+
 ### Related actions
 
 See related actions below:
@@ -195,7 +218,7 @@ jobs:
 | `macos-deployment-target`           | `false` | `"12.0"`                                    | Minimum macOS version for the app and LÖVE framework. Must be supported by the selected Xcode.                                               |
 | `love-patch`                        | `false` | `""`                                         | Git patch file path for the LÖVE repo. The patch must start from `love-ref`. You can use `git diff -p <tag1> <tag2>` to get the patch file |
 | `love-package`                      | `false` | `"./game.love"`                              | `.love` game package file path                                                                                                                |
-| `libs-path`                         | `false` | `""`                                         | Path to the libraries folder. Would copy all contents to `platform/xcode/` excluding top folder                                               |
+| `libs-path`                         | `false` | `""`                                         | Path to the libraries folder. Would copy all contents to `platform/xcode/` excluding top folder. See [Native libraries](#native-libraries)    |
 | `extra-assets`                      | `false` | `""`                                         | List of folder & file paths to be added to `platform/xcode/`. Separated by spaces                                                             |
 | `product-name`                      | `false` | `"love_app"`                                 | Base name of the package. Used to rename products                                                                                               |
 | `version-string`                    | `false` | `"fc3f5ee6209a0aab9a4d381ed5cd99110f9ff2f2"` | App version string no more than 3 numbers. Used in `platform/xcode/love.xcodeproj/project.pbxproj`                                            |
