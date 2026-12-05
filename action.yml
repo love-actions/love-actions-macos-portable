@@ -63,6 +63,8 @@ inputs:
       Path to the libs folder
       Would copy all contents to platform/xcode/
       Top folder not included
+      .a files are linked statically
+      .dylib files and macOS Lua C modules (.so) are copied to Contents/Frameworks and signed
     required: false
   extra-assets:
     description: |
@@ -323,7 +325,7 @@ runs:
                         {target: loveProject.findTargetKey('"' + loveTarget + '"')}
                     );
                     loveProject.removeFromLibrarySearchPaths({path: filename})
-                } else if (path.extname(filename) === '.dylib') {
+                } else if (path.extname(filename) === '.dylib' || path.extname(filename) === '.so') {
                     const dylibFile = loveProject.addFile(
                         filename,
                         loveProject.findPBXGroupKey({name: 'love'}),
